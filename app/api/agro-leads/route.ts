@@ -1,5 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Telefone em dígitos E.164 (com DDI 55) para o CRM — o form envia
+// "(DD) 9XXXX-XXXX" e, sem o DDI, o CRM não consegue deduplicar o lead
+// pelas variações do número (com/sem 9º dígito).
+function phoneForCrm(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '')
+  if (!digits) return ''
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) return digits
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`
+  return digits
+}
+
 export async function POST(req: NextRequest) {
   try {
     const data = await req.json()
@@ -28,17 +39,49 @@ export async function POST(req: NextRequest) {
       fbclid: data.fbclid,
     }
 
-    const res = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-    const text = await res.text().catch(() => '(sem body)')
-    if (!res.ok) {
-      console.error(`[agro-leads] webhook falhou — status ${res.status}: ${text.slice(0, 300)}`)
-    } else {
-      console.log(`[agro-leads] webhook ok — status ${res.status}`)
+    const fetchWithLog = async (name: string, url: string, body: unknown = payload) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const text = await res.text().catch(() => '(sem body)')
+      if (!res.ok) {
+        console.error(`[agro-leads] ${name} falhou — status ${res.status}: ${text.slice(0, 300)}`)
+      } else {
+        console.log(`[agro-leads] ${name} ok — status ${res.status}`)
+      }
     }
+
+    const requests = [fetchWithLog('google-sheets', webhookUrl)]
+
+    // Só manda pro CRM quando já tem nome e telefone (etapa final) —
+    // enviar a cada resposta parcial criaria negócios vazios no pipeline.
+    if (data.nome && data.whatsapp) {
+      const dataCrazyWebhookUrl =
+        'https://api.datacrazy.io/v1/crm/api/crm/flows/webhooks/a8490509-8831-4b28-9c58-8b89b02ac31c/d7edbba0-f10b-4568-ab03-d846e6c29bac'
+
+      requests.push(
+        fetchWithLog('datacrazy', dataCrazyWebhookUrl, {
+          nome: data.nome,
+          telefone: phoneForCrm(data.whatsapp),
+          email: data.email,
+          valor_divida: data.valorDivida,
+          motivo_dificuldade: '',
+          situacao_divida: data.situacaoDivida,
+          tipo_divida: '',
+          atividade: '',
+          fbclid: data.fbclid,
+          utm_term: data.utm_term,
+          utm_source: data.utm_source,
+          utm_medium: data.utm_medium,
+          utm_campaign: data.utm_campaign,
+          utm_content: data.utm_content,
+        }),
+      )
+    }
+
+    await Promise.all(requests)
 
     return NextResponse.json({ ok: true })
   } catch (err) {
