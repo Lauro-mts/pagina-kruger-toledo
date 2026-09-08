@@ -58,7 +58,8 @@ export default function Home() {
                 </svg>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: '#F5F0DC66' }}>
-                Escritório especializado em direito bancário e renegociação de dívidas corporativas e pessoais.
+                Já foi chamado pelo gerente do banco para renegociar? Cuidado: o acordo oferecido no balcão costuma
+                aumentar sua dívida e vira uma bola de neve difícil de pagar. Fale antes com quem entende de direito bancário.
               </p>
             </div>
           </div>
