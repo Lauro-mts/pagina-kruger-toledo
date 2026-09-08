@@ -9,18 +9,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
     }
 
+    const now = new Date()
+
     const payload = {
       id: data.id,
       valor_divida: data.valorDivida,
-      situacao_divida: data.situacaoDivida,
-      garantias: data.garantias,
-      bancos: data.bancos,
-      qualificado: data.qualificado ? 'Sim' : 'Não',
-      name: data.nome,
+      atraso: data.situacaoDivida,
+      qualificado: data.qualificado || '',
+      nome: data.nome,
       email: data.email,
-      phone: data.whatsapp,
-      timestamp: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-      utm_source: data.utm_source,
+      telefone: data.whatsapp,
+      data: now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+      hora: now.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
       utm_medium: data.utm_medium,
       utm_campaign: data.utm_campaign,
       utm_content: data.utm_content,

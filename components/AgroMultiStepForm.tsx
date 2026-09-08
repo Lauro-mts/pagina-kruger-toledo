@@ -83,8 +83,24 @@ export default function AgroMultiStepForm() {
 
   const totalSteps = 3
 
+  const sendLead = (current: FormData) => {
+    const qualificado = current.situacaoDivida ? (isQualified(current) ? 'Sim' : 'Não') : ''
+    fetch('/api/agro-leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: leadIdRef.current,
+        ...current,
+        qualificado,
+        ...utmRef.current,
+      }),
+    }).catch((err) => console.error('Erro ao enviar lead:', err))
+  }
+
   const selectSingle = (field: keyof FormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    const updated = { ...formData, [field]: value }
+    setFormData(updated)
+    sendLead(updated)
     setTimeout(() => setStep((s) => s + 1), 300)
   }
 
@@ -103,17 +119,7 @@ export default function AgroMultiStepForm() {
     }
 
     setSubmitted(true)
-
-    fetch('/api/agro-leads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: leadIdRef.current,
-        ...formData,
-        qualificado: qual,
-        ...utmRef.current,
-      }),
-    }).catch((err) => console.error('Erro ao enviar lead:', err))
+    sendLead(formData)
   }
 
   if (submitted) {
