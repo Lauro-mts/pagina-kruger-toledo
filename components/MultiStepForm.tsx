@@ -24,7 +24,11 @@ type UtmData = {
 
 const QUALIFIED_BANKS = ['Itaú', 'Bradesco', 'Santander', 'Banco do Brasil']
 
-function isQualified(data: FormData): boolean {
+type Qualificacao = 'Sim' | 'Semi-qualificado' | 'Não'
+
+const IN_ARREARS = ['Sim', 'Não, mas não tenho mais condições de pagar as próximas parcelas']
+
+function getQualificacao(data: FormData): Qualificacao {
   const highValue = [
     'Entre R$ 101 mil a R$ 300 mil',
     'Entre R$ 301 mil a R$ 500 mil',
@@ -32,11 +36,18 @@ function isQualified(data: FormData): boolean {
     'Acima de R$ 1 milhão',
   ].includes(data.valorDivida)
 
-  const inArrears = data.situacaoDivida === 'Sim' || data.situacaoDivida === 'Não, mas não tenho mais condições de pagar as próximas parcelas'
+  const inArrears = IN_ARREARS.includes(data.situacaoDivida)
   const noOrPartialGuarantee = data.garantias === 'Não' || data.garantias === 'Parcialmente'
   const hasQualifiedBank = data.bancos.some((b) => QUALIFIED_BANKS.includes(b))
 
-  return highValue && inArrears && noOrPartialGuarantee && hasQualifiedBank
+  if (highValue && inArrears && noOrPartialGuarantee && hasQualifiedBank) return 'Sim'
+
+  // Limiar: 51–100 mil + em atraso + sem garantia + banco-alvo.
+  // O texto "Semi-qualificado" é comparado literalmente pela automação do CRM.
+  const semiValue = data.valorDivida === 'Entre R$ 51 mil a R$ 100 mil'
+  if (semiValue && inArrears && data.garantias === 'Não' && hasQualifiedBank) return 'Semi-qualificado'
+
+  return 'Não'
 }
 
 function formatWhatsApp(value: string): string {
@@ -115,10 +126,12 @@ export default function MultiStepForm() {
     if (submitting) return
     setSubmitting(true)
 
-    const qual = isQualified(formData)
-    setQualified(qual)
+    const qual = getQualificacao(formData)
+    // Semi-qualificado vê a mesma tela do qualificado (o time vai ligar),
+    // mas NÃO dispara Pixel/Ads, pra não poluir a otimização das campanhas.
+    setQualified(qual !== 'Não')
 
-    if (qual) {
+    if (qual === 'Sim') {
       if (typeof window !== 'undefined' && (window as any).fbq) {
         ;(window as any).fbq('track', 'Lead')
       }

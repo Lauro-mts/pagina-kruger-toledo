@@ -28,7 +28,13 @@ export async function POST(req: NextRequest) {
       situacao_divida: data.situacaoDivida,
       garantias: data.garantias,
       bancos: data.bancos,
-      qualificado: data.qualificado ? 'Sim' : 'Não',
+      // Form envia 'Sim' | 'Semi-qualificado' | 'Não'; boolean mantido por compatibilidade.
+      qualificado:
+        data.qualificado === 'Sim' || data.qualificado === 'Semi-qualificado' || data.qualificado === 'Não'
+          ? data.qualificado
+          : data.qualificado === true
+            ? 'Sim'
+            : 'Não',
       name: data.nome,
       email: data.email,
       phone: data.whatsapp,
