@@ -10,10 +10,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 const NAVY = '#20264F'
 const ORANGE = '#E07B2A'
 
-const HORARIOS_DO_DIA = [
-  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-  '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
-]
+const HORARIOS_DO_DIA = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00']
+const DURACAO_MIN = 60
 
 // Próximo dia útil (pula sábado e domingo), no fuso de Brasília.
 function proximoDiaUtil(): Date {
@@ -27,7 +25,7 @@ function proximoDiaUtil(): Date {
 // para a simulação parecer uma agenda de verdade.
 function horariosOcupados(dia: Date): Set<string> {
   const seed = dia.getDate() * 7 + dia.getMonth() * 13
-  return new Set(HORARIOS_DO_DIA.filter((_, i) => (i * 5 + seed) % 7 < 3))
+  return new Set(HORARIOS_DO_DIA.filter((_, i) => (i * 3 + seed) % 7 < 2))
 }
 
 function formatarDia(dia: Date) {
@@ -40,7 +38,7 @@ function linkGoogleAgenda(dia: Date, hora: string) {
   const [h, m] = hora.split(':').map(Number)
   const pad = (n: number) => String(n).padStart(2, '0')
   const ymd = `${dia.getFullYear()}${pad(dia.getMonth() + 1)}${pad(dia.getDate())}`
-  const fim = new Date(2000, 0, 1, h, m + 30)
+  const fim = new Date(2000, 0, 1, h, m + DURACAO_MIN)
   const inicio = `${ymd}T${pad(h)}${pad(m)}00`
   const termino = `${ymd}T${pad(fim.getHours())}${pad(fim.getMinutes())}00`
   const params = new URLSearchParams({
@@ -48,7 +46,7 @@ function linkGoogleAgenda(dia: Date, hora: string) {
     text: 'Consultoria de Passivos — Krüger Toledo Advocacia',
     dates: `${inicio}/${termino}`,
     ctz: 'America/Sao_Paulo',
-    details: 'Reunião online de 30 minutos com um especialista em passivos bancários.',
+    details: 'Reunião online de 1 hora com um especialista em passivos bancários.',
   })
   return `https://calendar.google.com/calendar/render?${params.toString()}`
 }
@@ -116,7 +114,7 @@ export default function AgendaReuniao({ nome, whatsapp, onConfirmado }: Props) {
                 <p className="text-sm font-semibold" style={{ color: NAVY }}>
                   {semana}, {data}
                 </p>
-                <p className="text-xs text-gray-500">Reunião online · 30 min · horário de Brasília</p>
+                <p className="text-xs text-gray-500">Reunião online · 1 hora · horário de Brasília</p>
               </div>
             </div>
 
@@ -190,7 +188,7 @@ export default function AgendaReuniao({ nome, whatsapp, onConfirmado }: Props) {
 
           <div className="rounded-xl p-4 mb-5 text-left" style={{ backgroundColor: '#F7F7FA', border: '1px solid #e5e7eb' }}>
             <Linha rotulo="Data" valor={`${semana}, ${data}`} />
-            <Linha rotulo="Horário" valor={`${hora} (Brasília) · 30 min`} />
+            <Linha rotulo="Horário" valor={`${hora} às ${String(Number(hora?.slice(0, 2)) + 1).padStart(2, '0')}:00`} />
             <Linha rotulo="Formato" valor="Reunião online" />
             <Linha rotulo="Lembrete" valor={`WhatsApp ${whatsapp}`} ultima />
           </div>
