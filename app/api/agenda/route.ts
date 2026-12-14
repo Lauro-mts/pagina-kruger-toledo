@@ -26,8 +26,13 @@ export async function GET() {
         return { data, ...rotuloDia(data), horarios: disp.horarios, modo: disp.modo }
       }),
     )
+    // Fora de produção, mostra só os NOMES das variáveis que faltam (nunca os valores).
+    const faltando =
+      process.env.VERCEL_ENV !== 'production' && dias[0]?.modo === 'simulacao'
+        ? ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'].filter((n) => !process.env[n])
+        : undefined
     return NextResponse.json(
-      { modo: dias[0]?.modo, duracaoMin: AGENDA.duracaoMin, dias },
+      { modo: dias[0]?.modo, duracaoMin: AGENDA.duracaoMin, dias, ...(faltando ? { ambiente: process.env.VERCEL_ENV || 'local', faltando } : {}) },
       { headers: SEM_CACHE },
     )
   } catch (err) {
