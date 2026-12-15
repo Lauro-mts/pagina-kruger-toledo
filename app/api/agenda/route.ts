@@ -1,30 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  AGENDA,
-  FUSO,
-  horaFim,
-  horarioValido,
-  inicioFim,
-  limitesDoDia,
-  proximosDiasUteis,
-  rotuloDia,
-} from '@/lib/agenda'
+import { AGENDA, FUSO, diasOferecidos, hojeSP, horaFim, horarioValido, inicioFim, limitesDoDia, rotuloDia } from '@/lib/agenda'
 import { disponibilidade } from '@/lib/disponibilidade'
 import { configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
 import { getQualificacao } from '@/lib/qualificacao'
+import { avisarDatacrazyAgendamento } from '@/lib/datacrazy'
 
 export const dynamic = 'force-dynamic'
 
 const SEM_CACHE = { 'Cache-Control': 'no-store' }
 const TAMANHO_MAXIMO_BYTES = 20_000
 
-// GET /api/agenda → horários do(s) próximo(s) dia(s) útil(eis)
+// GET /api/agenda → horários livres de hoje (se ainda der, com 2h de antecedência) e do próximo dia útil
 export async function GET() {
   try {
+    const agora = new Date()
+    const hoje = hojeSP(agora)
     const dias = await Promise.all(
-      proximosDiasUteis().map(async (data) => {
-        const disp = await disponibilidade(data)
-        return { data, ...rotuloDia(data), horarios: disp.horarios, modo: disp.modo }
+      diasOferecidos(AGENDA.diasUteis, agora).map(async (data) => {
+        const disp = await disponibilidade(data, agora)
+        return { data, ...rotuloDia(data), hoje: data === hoje, horarios: disp.horarios, modo: disp.modo }
       }),
     )
     // Fora de produção, mostra só os NOMES das variáveis que faltam (nunca os valores).
@@ -83,7 +77,7 @@ export async function POST(req: NextRequest) {
   if (typeof nome !== 'string' || !nome.trim() || telefone.length < 10 || telefone.length > 13) {
     return NextResponse.json({ error: 'contato_invalido' }, { status: 400 })
   }
-  if (typeof data !== 'string' || !proximosDiasUteis().includes(data) || typeof hora !== 'string' || !horarioValido(hora)) {
+  if (typeof data !== 'string' || !diasOferecidos().includes(data) || typeof hora !== 'string' || !horarioValido(hora)) {
     return NextResponse.json({ error: 'horario_invalido' }, { status: 400 })
   }
 
@@ -105,10 +99,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Se este lead já marcou (clique duplo, página recarregada, outro dia), devolve a reunião existente.
-    const diasOferecidos = proximosDiasUteis()
+    const oferecidos = diasOferecidos()
     const periodo = {
-      inicio: limitesDoDia(diasOferecidos[0]).inicio,
-      fim: limitesDoDia(diasOferecidos[diasOferecidos.length - 1]).fim,
+      inicio: limitesDoDia(oferecidos[0]).inicio,
+      fim: limitesDoDia(oferecidos[oferecidos.length - 1]).fim,
     }
     for (const id of idsDasAgendas()) {
       const existente = await eventoDoLead(id, leadId, periodo.inicio, periodo.fim)
@@ -181,7 +175,22 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null, gravacao, transcricao })
+    // Avisa o Datacrazy (fluxo de reunião agendada): marca o lead e manda a mensagem de confirmação.
+    // Se falhar, a reunião continua marcada normalmente.
+    const crm = await avisarDatacrazyAgendamento({
+      leadId,
+      nome: nome.trim(),
+      email: convidado || '',
+      whatsapp,
+      qualificado: qualificacao,
+      data,
+      hora,
+      horaFim: resumo.horaFim,
+      semana: resumo.semana,
+      meetLink: evento.hangoutLink || null,
+    })
+
+    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null, gravacao, transcricao, crm })
   } catch (err) {
     console.error('[agenda] erro ao agendar:', err)
     return NextResponse.json({ error: 'falha_agendamento' }, { status: 502 })

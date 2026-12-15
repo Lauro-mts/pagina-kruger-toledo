@@ -27,11 +27,13 @@ Não qualificado → exibe mensagem de encerramento (sem evento Pixel)
 
 ## Agenda de reuniões (Google Agenda)
 
-O lead aprovado escolhe um horário nos 2 próximos dias úteis (abas de dia) e a reunião é criada direto
+O lead aprovado escolhe um horário de hoje (se ainda der, com 2h de antecedência) ou do próximo dia útil (abas de dia) e a reunião é criada direto
 na agenda da Kruger, com link do Google Meet, convite por e-mail para o lead e gravação e transcrição
 automáticas do Meet (começam quando alguém do escritório entra na reunião).
 
 - `GET /api/agenda`: horários do próximo dia útil (consulta os ocupados no Google)
+- Ao marcar, avisa o Datacrazy em `DATACRAZY_AGENDAMENTO_WEBHOOK_URL` (id, phone, name, email, qualificado,
+  reuniao_status, reuniao_data, reuniao_dia_semana, reuniao_hora, reuniao_hora_fim, reuniao_link, pagina=V1).
 - `POST /api/agenda`: confere de novo se o horário está livre, confere a qualificação
   e cria o evento. Responde 409 se alguém pegou o horário antes.
 

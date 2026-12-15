@@ -8,7 +8,7 @@ const ORANGE = '#E07B2A'
 const WHATSAPP_ESCRITORIO = '5551981902430'
 
 type Horario = { hora: string; livre: boolean }
-type Dia = { data: string; semana: string; dataCurta: string; horarios: Horario[] }
+type Dia = { data: string; semana: string; dataCurta: string; hoje?: boolean; horarios: Horario[] }
 type RespostaAgenda = { modo: 'google' | 'simulacao'; duracaoMin: number; dias: Dia[] }
 type Confirmacao = { data: string; hora: string; horaFim: string; semana: string; dataCurta: string; meetLink: string | null }
 
@@ -192,7 +192,7 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
                           style={{ borderColor: ativo ? NAVY : '#d9dbe6', backgroundColor: ativo ? NAVY : 'white' }}
                         >
                           <span className="block text-sm font-semibold" style={{ color: ativo ? '#F5F0DC' : NAVY }}>
-                            {d.semana}
+                            {d.hoje ? 'Hoje' : d.semana}
                           </span>
                           <span className="block text-xs" style={{ color: ativo ? '#F5F0DCcc' : '#6b7280' }}>
                             {d.dataCurta} · {n === 0 ? 'lotado' : n === 1 ? '1 vaga' : `${n} vagas`}
@@ -220,7 +220,7 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
                   </div>
                   <div>
                     <p className="text-sm font-semibold" style={{ color: NAVY }}>
-                      {dia.semana}, {dia.dataCurta}
+                      {dia.hoje ? 'Hoje' : dia.semana}, {dia.dataCurta}
                     </p>
                     <p className="text-xs text-gray-500">
                       Reunião online · {agenda!.duracaoMin === 60 ? '1 hora' : `${agenda!.duracaoMin} min`} · horário de Brasília
