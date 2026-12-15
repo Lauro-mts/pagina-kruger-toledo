@@ -11,13 +11,13 @@ function lista(valor: string | undefined, padrao: string): string[] {
 }
 
 export const AGENDA = {
-  // Início de cada reunião. Ex.: AGENDA_HORARIOS="09:00,10:00,11:00,14:00,15:00,16:00,17:00"
-  horarios: lista(process.env.AGENDA_HORARIOS, '09:00,10:00,11:00,14:00,15:00,16:00,17:00'),
+  // Início de cada reunião. Ex.: AGENDA_HORARIOS="09:00,10:00,11:00,12:00,14:00,15:00,16:00,17:00,18:00,19:00,20:00"
+  horarios: lista(process.env.AGENDA_HORARIOS, '09:00,10:00,11:00,12:00,14:00,15:00,16:00,17:00,18:00,19:00,20:00'),
   duracaoMin: Number(process.env.AGENDA_DURACAO_MIN || 60),
   // Dias sem atendimento além de sábado e domingo. Ex.: AGENDA_FERIADOS="2026-12-25,2027-01-01"
   feriados: new Set(lista(process.env.AGENDA_FERIADOS, '')),
-  // Quantos dias úteis à frente o lead pode ver (1 = só o próximo dia útil).
-  diasUteis: Math.max(1, Number(process.env.AGENDA_DIAS_UTEIS || 1)),
+  // Quantos dias úteis à frente o lead pode escolher (padrão: os 2 próximos dias úteis).
+  diasUteis: Math.max(1, Number(process.env.AGENDA_DIAS_UTEIS || 2)),
 }
 
 /** Data de hoje em Brasília, no formato AAAA-MM-DD. */

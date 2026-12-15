@@ -10,12 +10,13 @@ import {
   rotuloDia,
 } from '@/lib/agenda'
 import { disponibilidade } from '@/lib/disponibilidade'
-import { criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
+import { configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
 import { getQualificacao } from '@/lib/qualificacao'
 
 export const dynamic = 'force-dynamic'
 
 const SEM_CACHE = { 'Cache-Control': 'no-store' }
+const TAMANHO_MAXIMO_BYTES = 20_000
 
 // GET /api/agenda → horários do(s) próximo(s) dia(s) útil(eis)
 export async function GET() {
@@ -51,6 +52,21 @@ function emailValido(v: unknown): v is string {
 
 // POST /api/agenda → confere o horário de novo e cria a reunião
 export async function POST(req: NextRequest) {
+  if (Number(req.headers.get('content-length') || 0) > TAMANHO_MAXIMO_BYTES) {
+    return NextResponse.json({ error: 'grande_demais' }, { status: 413 })
+  }
+  // Só aceita pedidos vindos do próprio site.
+  const origem = req.headers.get('origin')
+  if (origem) {
+    try {
+      if (new URL(origem).host !== req.headers.get('host')) {
+        return NextResponse.json({ error: 'origem_invalida' }, { status: 403 })
+      }
+    } catch {
+      return NextResponse.json({ error: 'origem_invalida' }, { status: 403 })
+    }
+  }
+
   let body: Record<string, any>
   try {
     body = await req.json()
@@ -88,10 +104,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, modo: 'simulacao', ...resumo, meetLink: null })
     }
 
-    // Se este lead já marcou (clique duplo, página recarregada), devolve a reunião existente.
-    const dia = limitesDoDia(data)
+    // Se este lead já marcou (clique duplo, página recarregada, outro dia), devolve a reunião existente.
+    const diasOferecidos = proximosDiasUteis()
+    const periodo = {
+      inicio: limitesDoDia(diasOferecidos[0]).inicio,
+      fim: limitesDoDia(diasOferecidos[diasOferecidos.length - 1]).fim,
+    }
     for (const id of idsDasAgendas()) {
-      const existente = await eventoDoLead(id, leadId, dia.inicio, dia.fim)
+      const existente = await eventoDoLead(id, leadId, periodo.inicio, periodo.fim)
       if (existente) {
         return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: existente.hangoutLink || null, repetido: true })
       }
@@ -126,6 +146,8 @@ export async function POST(req: NextRequest) {
           `Qualificação: ${qualificacao}`,
           '',
           `ID do lead: ${leadId}`,
+          '',
+          'Esta reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.',
         ].join('\n'),
         start: { dateTime: inicio.toISOString(), timeZone: FUSO.TZ },
         end: { dateTime: fim.toISOString(), timeZone: FUSO.TZ },
@@ -140,7 +162,26 @@ export async function POST(req: NextRequest) {
     )
 
     console.log(`[agenda] reunião criada ${data} ${hora} lead=${leadId} evento=${evento.id}`)
-    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null })
+
+    // Gravação e transcrição automáticas do Meet. Se falhar (ex.: falta a permissão do Meet no token),
+    // a reunião continua marcada normalmente; o erro só aparece no log.
+    const gravar = process.env.GOOGLE_MEET_GRAVAR !== 'false'
+    const transcrever = process.env.GOOGLE_MEET_TRANSCREVER !== 'false'
+    let gravacao: 'ligada' | 'desligada' | 'falhou' = 'desligada'
+    let transcricao: 'ligada' | 'desligada' | 'falhou' = 'desligada'
+    if (evento.hangoutLink && (gravar || transcrever)) {
+      try {
+        await configurarMeetAutomatico(evento.hangoutLink, { gravar, transcrever })
+        if (gravar) gravacao = 'ligada'
+        if (transcrever) transcricao = 'ligada'
+      } catch (err) {
+        if (gravar) gravacao = 'falhou'
+        if (transcrever) transcricao = 'falhou'
+        console.error(`[agenda] não consegui ligar gravação/transcrição do Meet (evento=${evento.id}):`, err)
+      }
+    }
+
+    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null, gravacao, transcricao })
   } catch (err) {
     console.error('[agenda] erro ao agendar:', err)
     return NextResponse.json({ error: 'falha_agendamento' }, { status: 502 })

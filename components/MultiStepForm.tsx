@@ -209,7 +209,7 @@ export default function MultiStepForm() {
                 <strong className="text-gray-800">Consultoria de Passivos!</strong>
               </p>
               <p className="text-sm text-gray-600 leading-relaxed mt-4">
-                <strong>Escolha abaixo o seu horário</strong> e garanta a sua Consultoria já para o próximo dia útil. Restam poucas vagas, devido ao volume de empresários que nosso escritório atende diariamente.
+                <strong>Escolha abaixo o seu horário</strong> e garanta a sua Consultoria para os próximos dias. Restam poucas vagas, devido ao volume de empresários que nosso escritório atende diariamente.
               </p>
             </div>
             )}

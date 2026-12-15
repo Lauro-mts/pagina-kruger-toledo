@@ -3,6 +3,7 @@
 
 const TOKEN_URL = process.env.GOOGLE_OAUTH_TOKEN_URL || 'https://oauth2.googleapis.com/token'
 const API_BASE = process.env.GOOGLE_CALENDAR_API_BASE || 'https://www.googleapis.com/calendar/v3'
+const MEET_API_BASE = process.env.GOOGLE_MEET_API_BASE || 'https://meet.googleapis.com/v2'
 
 export type Intervalo = { start: Date; end: Date }
 
@@ -43,15 +44,15 @@ async function accessToken(): Promise<string> {
   return json.access_token
 }
 
-async function google<T>(caminho: string, init: RequestInit = {}): Promise<T> {
+async function google<T>(caminho: string, init: RequestInit = {}, base = API_BASE): Promise<T> {
   const token = await accessToken()
-  const res = await fetch(`${API_BASE}${caminho}`, {
+  const res = await fetch(`${base}${caminho}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
     cache: 'no-store',
   })
   if (!res.ok) {
-    throw new Error(`Google Agenda ${caminho.split('?')[0]} falhou (${res.status}): ${(await res.text()).slice(0, 300)}`)
+    throw new Error(`Google ${caminho.split('?')[0]} falhou (${res.status}): ${(await res.text()).slice(0, 300)}`)
   }
   return (await res.json()) as T
 }
@@ -125,4 +126,37 @@ export async function criarEvento(
     method: 'POST',
     body: JSON.stringify(evento),
   })
+}
+
+/**
+ * Liga a gravação e/ou a transcrição automáticas na sala do Meet da reunião (API do Google Meet).
+ * Começam quando alguém do escritório com permissão entra na reunião.
+ * Precisa da permissão https://www.googleapis.com/auth/meetings.space.settings no refresh token
+ * e da "Google Meet REST API" ativada no projeto do Google Cloud.
+ */
+export async function configurarMeetAutomatico(
+  meetLink: string,
+  opcoes: { gravar: boolean; transcrever: boolean },
+): Promise<void> {
+  if (!opcoes.gravar && !opcoes.transcrever) return
+  const codigo = new URL(meetLink).pathname.replace(/^\//, '').split('/')[0]
+  if (!/^[a-z]+-[a-z]+-[a-z]+$/i.test(codigo)) throw new Error(`link do Meet inesperado: ${meetLink}`)
+  // O código da reunião (abc-defg-hij) serve de apelido para achar a sala.
+  const sala = await google<{ name: string }>(`/spaces/${codigo}`, {}, MEET_API_BASE)
+
+  const campos: string[] = []
+  const artifactConfig: Record<string, unknown> = {}
+  if (opcoes.gravar) {
+    campos.push('config.artifactConfig.recordingConfig.autoRecordingGeneration')
+    artifactConfig.recordingConfig = { autoRecordingGeneration: 'ON' }
+  }
+  if (opcoes.transcrever) {
+    campos.push('config.artifactConfig.transcriptionConfig.autoTranscriptionGeneration')
+    artifactConfig.transcriptionConfig = { autoTranscriptionGeneration: 'ON' }
+  }
+  await google(
+    `/${sala.name}?updateMask=${campos.join(',')}`,
+    { method: 'PATCH', body: JSON.stringify({ config: { artifactConfig } }) },
+    MEET_API_BASE,
+  )
 }

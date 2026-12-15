@@ -71,6 +71,7 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
   const [confirmando, setConfirmando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null)
+  const [diaSel, setDiaSel] = useState<string | null>(null)
 
   const carregar = (forcar = false) => {
     if (forcar) agendaPromise = null
@@ -87,8 +88,18 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
     carregar()
   }, [])
 
-  const dia = agenda?.dias?.[0]
-  const livres = dia ? dia.horarios.filter((h) => h.livre).length : 0
+  const vagas = (d: Dia) => d.horarios.filter((h) => h.livre).length
+  const dias = agenda?.dias ?? []
+  // Dia escolhido pelo lead; antes de ele escolher, o primeiro dia que ainda tem vaga.
+  const dia = dias.find((d) => d.data === diaSel) ?? dias.find((d) => vagas(d) > 0) ?? dias[0]
+  const livres = dia ? vagas(dia) : 0
+  const outroDiaComVaga = dias.some((d) => d.data !== dia?.data && vagas(d) > 0)
+
+  const escolherDia = (data: string) => {
+    setDiaSel(data)
+    setHora(null)
+    setAviso(null)
+  }
 
   const confirmar = async () => {
     if (!hora || !dia || confirmando) return
@@ -167,27 +178,56 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-3 mb-4">
-                <div
-                  className="w-12 h-12 rounded-lg flex flex-col items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: NAVY }}
-                >
-                  <span className="text-[10px] uppercase tracking-wider" style={{ color: '#F5F0DCaa' }}>
-                    {dia.semana.slice(0, 3)}
-                  </span>
-                  <span className="text-lg font-semibold leading-none" style={{ color: '#F5F0DC' }}>
-                    {dia.dataCurta.slice(0, 2)}
-                  </span>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold" style={{ color: NAVY }}>
-                    {dia.semana}, {dia.dataCurta}
-                  </p>
-                  <p className="text-xs text-gray-500">
+              {dias.length > 1 ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2 mb-2">
+                    {dias.map((d) => {
+                      const ativo = d.data === dia.data
+                      const n = vagas(d)
+                      return (
+                        <button
+                          key={d.data}
+                          onClick={() => escolherDia(d.data)}
+                          className="rounded-lg border px-3 py-2.5 text-left transition-all duration-150 active:scale-[0.98]"
+                          style={{ borderColor: ativo ? NAVY : '#d9dbe6', backgroundColor: ativo ? NAVY : 'white' }}
+                        >
+                          <span className="block text-sm font-semibold" style={{ color: ativo ? '#F5F0DC' : NAVY }}>
+                            {d.semana}
+                          </span>
+                          <span className="block text-xs" style={{ color: ativo ? '#F5F0DCcc' : '#6b7280' }}>
+                            {d.dataCurta} · {n === 0 ? 'lotado' : n === 1 ? '1 vaga' : `${n} vagas`}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-xs text-gray-500 mb-4">
                     Reunião online · {agenda!.duracaoMin === 60 ? '1 hora' : `${agenda!.duracaoMin} min`} · horário de Brasília
                   </p>
+                </>
+              ) : (
+                <div className="flex items-center gap-3 mb-4">
+                  <div
+                    className="w-12 h-12 rounded-lg flex flex-col items-center justify-center flex-shrink-0"
+                    style={{ backgroundColor: NAVY }}
+                  >
+                    <span className="text-[10px] uppercase tracking-wider" style={{ color: '#F5F0DCaa' }}>
+                      {dia.semana.slice(0, 3)}
+                    </span>
+                    <span className="text-lg font-semibold leading-none" style={{ color: '#F5F0DC' }}>
+                      {dia.dataCurta.slice(0, 2)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold" style={{ color: NAVY }}>
+                      {dia.semana}, {dia.dataCurta}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Reunião online · {agenda!.duracaoMin === 60 ? '1 hora' : `${agenda!.duracaoMin} min`} · horário de Brasília
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {aviso && (
                 <p className="text-xs rounded-lg px-3 py-2 mb-3" style={{ backgroundColor: '#FFF4EC', color: '#C45F1A' }}>
@@ -197,7 +237,9 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
 
               {livres === 0 ? (
                 <p className="text-sm text-gray-500 text-center py-4">
-                  A agenda deste dia já está cheia. Fale com a gente no WhatsApp que encaixamos você.
+                  {outroDiaComVaga
+                    ? 'Este dia já está lotado. Escolha o outro dia acima.'
+                    : 'A agenda já está cheia. Fale com a gente no WhatsApp que encaixamos você.'}
                 </p>
               ) : (
                 <>
@@ -335,7 +377,7 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
         Adicionar à minha agenda
       </a>
       <p className="text-xs text-gray-400 leading-relaxed">
-        Você vai receber o link da reunião no seu WhatsApp. Separe extratos ou contratos das dívidas, se tiver em mãos.
+        Você vai receber o link da reunião no seu WhatsApp. Separe extratos ou contratos das dívidas, se tiver em mãos. A reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.
       </p>
     </motion.div>
   )

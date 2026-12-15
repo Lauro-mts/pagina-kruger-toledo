@@ -19,6 +19,7 @@ const REDIRECT = `http://127.0.0.1:${PORTA}`
 const ESCOPOS = [
   'https://www.googleapis.com/auth/calendar.events', // criar as reuniões
   'https://www.googleapis.com/auth/calendar.freebusy', // ver horários ocupados
+  'https://www.googleapis.com/auth/meetings.space.settings', // ligar gravação/transcrição do Meet
 ]
 
 const authUrl =

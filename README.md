@@ -27,8 +27,9 @@ Não qualificado → exibe mensagem de encerramento (sem evento Pixel)
 
 ## Agenda de reuniões (Google Agenda)
 
-O lead aprovado escolhe um horário do próximo dia útil e a reunião é criada direto
-na agenda da Kruger, com link do Google Meet e convite por e-mail para o lead.
+O lead aprovado escolhe um horário nos 2 próximos dias úteis (abas de dia) e a reunião é criada direto
+na agenda da Kruger, com link do Google Meet, convite por e-mail para o lead e gravação e transcrição
+automáticas do Meet (começam quando alguém do escritório entra na reunião).
 
 - `GET /api/agenda`: horários do próximo dia útil (consulta os ocupados no Google)
 - `POST /api/agenda`: confere de novo se o horário está livre, confere a qualificação
@@ -46,7 +47,7 @@ Sem credenciais, roda em modo simulação (só fora de produção). Variáveis e
    Se for Gmail comum, escolha **Externo** e depois clique em **Publicar app**
    (em modo "Teste" o token expira em 7 dias).
 3. Em "Credenciais": crie um **ID do cliente OAuth** do tipo **App para computador**.
-4. Rode `node scripts/google-auth.mjs CLIENT_ID CLIENT_SECRET`, abra o link, entre com a
+4. Ative também a **Google Meet REST API**. Rode `node scripts/google-auth.mjs CLIENT_ID CLIENT_SECRET`, abra o link, entre com a
    conta da Kruger e autorize. Copie o `GOOGLE_REFRESH_TOKEN` que aparecer.
 5. Na Vercel, em Settings → Environment Variables, cadastre `GOOGLE_CLIENT_ID`,
    `GOOGLE_CLIENT_SECRET` e `GOOGLE_REFRESH_TOKEN`, e faça um novo deploy.
