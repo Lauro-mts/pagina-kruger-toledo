@@ -48,6 +48,21 @@ function linkWhatsApp(texto: string) {
   return `https://wa.me/${WHATSAPP_ESCRITORIO}?text=${encodeURIComponent(texto)}`
 }
 
+// Botão verde do WhatsApp, usado quando o lead não pode (ou não consegue) usar a agenda.
+export function BotaoWhatsApp({ texto }: { texto?: string }) {
+  return (
+    <a
+      href={linkWhatsApp(texto || 'Olá, fui aprovado e gostaria de agendar minha análise de passivos!')}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-center w-full py-4 px-6 rounded-2xl font-bold text-white text-base"
+      style={{ background: 'linear-gradient(135deg, #1EB854 0%, #25D366 60%, #2EE076 100%)' }}
+    >
+      Agendar Consultoria pelo WhatsApp
+    </a>
+  )
+}
+
 function linkGoogleAgenda(c: Confirmacao) {
   const compacto = (hora: string) => `${c.data.replace(/-/g, '')}T${hora.replace(':', '')}00`
   const params = new URLSearchParams({
@@ -137,17 +152,7 @@ export default function AgendaReuniao({ lead, onConfirmado }: Props) {
 
   // Se a agenda não carregar, o lead não fica travado: cai no WhatsApp como antes.
   if (erroCarregar || (agenda && !dia)) {
-    return (
-      <a
-        href={linkWhatsApp('Olá, fui aprovado e gostaria de agendar minha análise de passivos!')}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center justify-center w-full py-4 px-6 rounded-2xl font-bold text-white text-base"
-        style={{ background: 'linear-gradient(135deg, #1EB854 0%, #25D366 60%, #2EE076 100%)' }}
-      >
-        Agendar Consultoria pelo WhatsApp
-      </a>
-    )
+    return <BotaoWhatsApp />
   }
 
   return (

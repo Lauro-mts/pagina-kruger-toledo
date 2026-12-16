@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import AgendaReuniao, { prefetchAgenda } from '@/components/AgendaReuniao'
+import AgendaReuniao, { prefetchAgenda, BotaoWhatsApp } from '@/components/AgendaReuniao'
 import { getQualificacao } from '@/lib/qualificacao'
 
 type FormData = {
@@ -45,6 +45,8 @@ export default function MultiStepForm() {
   const [step, setStep] = useState(0)
   const [submitted, setSubmitted] = useState(false)
   const [qualified, setQualified] = useState(false)
+  // Só o lead "Sim" vê a agenda. O semi-qualificado vê a mesma tela, mas vai para o WhatsApp.
+  const [podeAgendar, setPodeAgendar] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [agendado, setAgendado] = useState(false)
   const [formData, setFormData] = useState<FormData>({
@@ -110,6 +112,7 @@ export default function MultiStepForm() {
     // Semi-qualificado vê a mesma tela do qualificado (o time vai ligar),
     // mas NÃO dispara Pixel/Ads, pra não poluir a otimização das campanhas.
     setQualified(qual !== 'Não')
+    setPodeAgendar(qual === 'Sim')
 
     if (qual === 'Sim') {
       if (typeof window !== 'undefined' && (window as any).fbq) {
@@ -209,11 +212,20 @@ export default function MultiStepForm() {
                 <strong className="text-gray-800">Consultoria de Passivos!</strong>
               </p>
               <p className="text-sm text-gray-600 leading-relaxed mt-4">
-                <strong>Escolha abaixo o seu horário</strong> e garanta a sua Consultoria para os próximos dias. Restam poucas vagas, devido ao volume de empresários que nosso escritório atende diariamente.
+                {podeAgendar ? (
+                  <><strong>Escolha abaixo o seu horário</strong> e garanta a sua Consultoria para os próximos dias.</>
+                ) : (
+                  <><strong>Fale agora com nosso time pelo WhatsApp</strong> e garanta a sua Consultoria para os próximos dias.</>
+                )}{' '}
+                Restam poucas vagas, devido ao volume de empresários que nosso escritório atende diariamente.
               </p>
             </div>
             )}
-            <AgendaReuniao lead={{ leadId: leadIdRef.current, ...formData }} onConfirmado={() => setAgendado(true)} />
+            {podeAgendar ? (
+              <AgendaReuniao lead={{ leadId: leadIdRef.current, ...formData }} onConfirmado={() => setAgendado(true)} />
+            ) : (
+              <BotaoWhatsApp />
+            )}
           </>
         ) : (
           <>

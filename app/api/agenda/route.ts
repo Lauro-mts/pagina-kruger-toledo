@@ -81,9 +81,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'horario_invalido' }, { status: 400 })
   }
 
-  // O servidor confere a qualificação de novo: só lead aprovado marca reunião.
+  // O servidor confere a qualificação de novo: só lead "Sim" marca reunião pela agenda.
+  // Semi-qualificado vai para o WhatsApp, para não ocupar os horários dos qualificados.
   const qualificacao = getQualificacao({ valorDivida, situacaoDivida, garantias, bancos })
-  if (qualificacao === 'Não') {
+  if (qualificacao !== 'Sim') {
     return NextResponse.json({ error: 'nao_qualificado' }, { status: 403 })
   }
 
