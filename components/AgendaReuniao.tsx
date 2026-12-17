@@ -343,11 +343,36 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
         className="text-2xl font-semibold mb-2 leading-tight"
         style={{ fontFamily: "'Cormorant Garamond', serif", color: NAVY }}
       >
-        {primeiroNome ? `${primeiroNome}, sua reunião está confirmada!` : 'Sua reunião está confirmada!'}
+        {primeiroNome ? `${primeiroNome}, seu horário está reservado!` : 'Seu horário está reservado!'}
       </h3>
       <p className="text-sm text-gray-500 leading-relaxed mb-5">
         Um especialista em passivos bancários vai analisar o seu caso com você.
       </p>
+
+      {/* Passo obrigatório: a reunião só é confirmada depois da ligação do time pelo WhatsApp. */}
+      <div
+        className="rounded-xl p-4 mb-5 text-left"
+        style={{ background: 'linear-gradient(135deg, #FFF4EC 0%, #FFE8D6 100%)', border: '1.5px solid #E07B2A' }}
+      >
+        <div className="flex items-center gap-2 mb-2">
+          <span
+            className="flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white flex-shrink-0"
+            style={{ backgroundColor: '#E07B2A' }}
+          >
+            !
+          </span>
+          <span className="text-sm font-bold uppercase tracking-wide" style={{ color: '#C45F1A' }}>
+            Falta 1 passo para confirmar
+          </span>
+        </div>
+        <p className="text-sm leading-relaxed" style={{ color: NAVY }}>
+          Para confirmar o seu compromisso, <strong>nosso time vai te ligar pelo WhatsApp</strong> no número{' '}
+          <strong>{whatsapp}</strong>.
+        </p>
+        <p className="text-sm leading-relaxed mt-2" style={{ color: NAVY }}>
+          <strong>É imprescindível atender essa ligação.</strong> Sem ela, não conseguimos confirmar a sua reunião e o horário pode ser liberado para outra pessoa.
+        </p>
+      </div>
 
       <div className="rounded-xl p-4 mb-5 text-left" style={{ backgroundColor: '#F7F7FA', border: '1px solid #e5e7eb' }}>
         <Linha rotulo="Data" valor={`${c.semana}, ${c.dataCurta}`} />
@@ -382,7 +407,7 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
         Adicionar à minha agenda
       </a>
       <p className="text-xs text-gray-400 leading-relaxed">
-        Você vai receber o link da reunião no seu WhatsApp. Separe extratos ou contratos das dívidas, se tiver em mãos. A reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.
+        Fique atento ao seu WhatsApp: a ligação pode vir de um número que você não tem salvo. Separe extratos ou contratos das dívidas, se tiver em mãos. A reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.
       </p>
     </motion.div>
   )
