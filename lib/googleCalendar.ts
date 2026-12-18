@@ -136,19 +136,22 @@ export async function eventoDoLead(
   return json.items?.[0] || null
 }
 
-/** Início das reuniões criadas pela página na agenda, no intervalo (para o limite de overbooking). */
+/** Origens das reuniões criadas pelas páginas (LP1 e V2), que dividem a mesma agenda de destino. */
+const ORIGENS_LP = new Set(['lp-bancario', 'lp-gestao-passivo-v2'])
+
+/** Início das reuniões criadas pelas páginas na agenda, no intervalo (para o limite de overbooking). */
 export async function inicioDasReunioesDaLP(calendarId: string, inicio: Date, fim: Date): Promise<Date[]> {
+  type Item = EventoGoogle & { status?: string; extendedProperties?: { private?: Record<string, string> } }
   const params = new URLSearchParams({
-    privateExtendedProperty: 'origem=lp-bancario',
     timeMin: inicio.toISOString(),
     timeMax: fim.toISOString(),
     singleEvents: 'true',
     maxResults: '250',
   })
-  const json = await google<{ items?: EventoGoogle[] }>(
-    `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
-  )
-  return (json.items || []).filter((e) => e.start?.dateTime).map((e) => new Date(e.start!.dateTime!))
+  const json = await google<{ items?: Item[] }>(`/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`)
+  return (json.items || [])
+    .filter((e) => e.status !== 'cancelled' && ORIGENS_LP.has(e.extendedProperties?.private?.origem || '') && e.start?.dateTime)
+    .map((e) => new Date(e.start!.dateTime!))
 }
 
 export async function criarEvento(
