@@ -99,4 +99,37 @@ export function horaFim(hora: string): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** Horário em que o time liga para confirmar as reuniões. Ex.: AGENDA_EXPEDIENTE="09:45-18:00" */
+const [EXP_INICIO, EXP_FIM] = (process.env.AGENDA_EXPEDIENTE || '09:45-18:00').split('-').map((s) => s.trim())
+
+function rotuloHora(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
+}
+
+/**
+ * Quando o time vai ligar para confirmar a reunião.
+ * Dentro do expediente (dia útil, das 9h45 às 18h): nos próximos 5 minutos.
+ * Fora dele: no começo do próximo expediente, ou antes da reunião se ela for mais cedo que isso.
+ */
+export function previsaoLigacao(data: string, hora: string, agora = new Date()): { agora: boolean; quando: string } {
+  const hoje = hojeSP(agora)
+  const abre = (d: string) => new Date(`${d}T${EXP_INICIO}:00${OFFSET}`)
+  const fecha = (d: string) => new Date(`${d}T${EXP_FIM}:00${OFFSET}`)
+  if (ehDiaUtil(hoje) && agora >= abre(hoje) && agora < fecha(hoje)) {
+    return { agora: true, quando: 'nos próximos 5 minutos' }
+  }
+  let dia = hoje
+  if (!(ehDiaUtil(hoje) && agora < abre(hoje))) {
+    do { dia = somarDias(dia, 1) } while (!ehDiaUtil(dia))
+  }
+  const { inicio } = inicioFim(data, hora)
+  if (inicio.getTime() <= abre(dia).getTime()) {
+    return { agora: false, quando: 'antes do horário da sua reunião' }
+  }
+  const nomeDia =
+    dia === hoje ? 'hoje' : dia === somarDias(hoje, 1) ? 'amanhã' : rotuloDia(dia).semana.toLowerCase()
+  return { agora: false, quando: `${nomeDia}, a partir das ${rotuloHora(EXP_INICIO)}` }
+}
+
 export const FUSO = { TZ, OFFSET }

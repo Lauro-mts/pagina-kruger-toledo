@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { AGENDA, FUSO, diasOferecidos, hojeSP, horaFim, horarioValido, inicioFim, limitesDoDia, rotuloDia } from '@/lib/agenda'
+import { AGENDA, FUSO, diasOferecidos, hojeSP, horaFim, horarioValido, inicioFim, limitesDoDia, previsaoLigacao, rotuloDia } from '@/lib/agenda'
 import { disponibilidade } from '@/lib/disponibilidade'
 import { configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
 import { getQualificacao } from '@/lib/qualificacao'
@@ -89,7 +89,8 @@ export async function POST(req: NextRequest) {
   }
 
   const rotulo = rotuloDia(data)
-  const resumo = { data, hora, horaFim: horaFim(hora), ...rotulo }
+  // ligacao: quando o time vai ligar para confirmar (aparece na tela de confirmação).
+  const resumo = { data, hora, horaFim: horaFim(hora), ...rotulo, ligacao: previsaoLigacao(data, hora) }
 
   try {
     const { inicio, fim } = inicioFim(data, hora)

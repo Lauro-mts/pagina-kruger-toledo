@@ -10,7 +10,15 @@ const WHATSAPP_ESCRITORIO = '5551981902430'
 type Horario = { hora: string; livre: boolean }
 type Dia = { data: string; semana: string; dataCurta: string; hoje?: boolean; horarios: Horario[] }
 type RespostaAgenda = { modo: 'google' | 'simulacao'; duracaoMin: number; dias: Dia[] }
-type Confirmacao = { data: string; hora: string; horaFim: string; semana: string; dataCurta: string; meetLink: string | null }
+type Confirmacao = {
+  data: string
+  hora: string
+  horaFim: string
+  semana: string
+  dataCurta: string
+  meetLink: string | null
+  ligacao?: { agora: boolean; quando: string }
+}
 
 export type DadosLead = {
   leadId: string
@@ -396,10 +404,33 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
           </div>
           <div className="pb-5 flex-1">
             <div className="rounded-2xl p-4 bg-white" style={{ border: '1px solid #1EB85455', boxShadow: '0 6px 20px -10px rgba(30,184,84,0.45)' }}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-1" style={{ color: VERDE }}>Próximo passo</p>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap" style={{ color: VERDE }}>Próximo passo</p>
+                {c.ligacao?.agora && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0"
+                    style={{ backgroundColor: '#16A34A14', color: VERDE }}
+                  >
+                    <motion.span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: VERDE }}
+                      animate={{ opacity: [1, 0.25, 1] }}
+                      transition={{ duration: 1.2, repeat: Infinity }}
+                    />
+                    Em até 5 min
+                  </span>
+                )}
+              </div>
               <p className="text-base font-semibold leading-snug" style={{ color: NAVY }}>Atenda nossa ligação no WhatsApp</p>
               <p className="text-sm text-gray-600 leading-relaxed mt-1.5">
-                Vamos ligar para confirmar a sua reunião. Sem essa ligação, ela não fica confirmada.
+                {c.ligacao?.agora ? (
+                  <>Nosso time vai te ligar <strong style={{ color: NAVY }}>nos próximos 5 minutos</strong> para confirmar a sua reunião. Deixe o celular por perto.</>
+                ) : c.ligacao ? (
+                  <>Nosso time vai te ligar <strong style={{ color: NAVY }}>{c.ligacao.quando}</strong> para confirmar a sua reunião.</>
+                ) : (
+                  <>Vamos ligar para confirmar a sua reunião.</>
+                )}{' '}
+                Sem essa ligação, ela não fica confirmada.
               </p>
               <div className="flex items-center gap-2 mt-3 px-3 py-2 rounded-xl" style={{ backgroundColor: '#F4FBF6' }}>
                 <IconeTelefone className="w-4 h-4 flex-shrink-0" cor={VERDE} />
