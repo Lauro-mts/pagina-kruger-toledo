@@ -322,82 +322,113 @@ function Periodo({
   )
 }
 
+const VERDE = '#16A34A'
+const VERDE_ZAP = '#1EB854'
+
+function IconeTelefone({ className = 'w-5 h-5', cor = 'currentColor' }: { className?: string; cor?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+    </svg>
+  )
+}
+
+function IconeCheck({ className = 'w-4 h-4', cor = 'currentColor' }: { className?: string; cor?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+  )
+}
+
+// Tela depois do agendamento: o horário fica reservado e a confirmação acontece
+// na ligação do time pelo WhatsApp. Passo a passo em 3 etapas, com a ligação em destaque.
 function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; whatsapp: string }) {
   const primeiroNome = (nome || '').trim().split(' ')[0]
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4 }}
-      className="text-center"
-    >
-      <div
-        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
-        style={{ backgroundColor: '#25D36620', border: '1.5px solid #25D36655' }}
-      >
-        <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#1EB854" strokeWidth="2.5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-      <h3
-        className="text-2xl font-semibold mb-2 leading-tight"
-        style={{ fontFamily: "'Cormorant Garamond', serif", color: NAVY }}
-      >
-        {primeiroNome ? `${primeiroNome}, seu horário está reservado!` : 'Seu horário está reservado!'}
-      </h3>
-      <p className="text-sm text-gray-500 leading-relaxed mb-5">
-        Um especialista em passivos bancários vai analisar o seu caso com você.
-      </p>
-
-      {/* Passo obrigatório: a reunião só é confirmada depois da ligação do time pelo WhatsApp. */}
-      <div
-        className="rounded-xl p-4 mb-5 text-left"
-        style={{ background: 'linear-gradient(135deg, #FFF4EC 0%, #FFE8D6 100%)', border: '1.5px solid #E07B2A' }}
-      >
-        <div className="flex items-center gap-2 mb-2">
-          <span
-            className="flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white flex-shrink-0"
-            style={{ backgroundColor: '#E07B2A' }}
-          >
-            !
-          </span>
-          <span className="text-sm font-bold uppercase tracking-wide" style={{ color: '#C45F1A' }}>
-            Falta 1 passo para confirmar
-          </span>
-        </div>
-        <p className="text-sm leading-relaxed" style={{ color: NAVY }}>
-          Para confirmar o seu compromisso, <strong>nosso time vai te ligar pelo WhatsApp</strong> no número{' '}
-          <strong>{whatsapp}</strong>.
-        </p>
-        <p className="text-sm leading-relaxed mt-2" style={{ color: NAVY }}>
-          <strong>É imprescindível atender essa ligação.</strong> Sem ela, não conseguimos confirmar a sua reunião e o horário pode ser liberado para outra pessoa.
-        </p>
-      </div>
-
-      <div className="rounded-xl p-4 mb-5 text-left" style={{ backgroundColor: '#F7F7FA', border: '1px solid #e5e7eb' }}>
-        <Linha rotulo="Data" valor={`${c.semana}, ${c.dataCurta}`} />
-        <Linha rotulo="Horário" valor={`${c.hora} às ${c.horaFim}`} />
-        <Linha rotulo="Formato" valor={c.meetLink ? 'Google Meet' : 'Reunião online'} />
-        <Linha rotulo="Lembrete" valor={`WhatsApp ${whatsapp}`} ultima />
-      </div>
-
-      {c.meetLink && (
-        <a
-          href={c.meetLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full py-3 rounded-xl text-sm font-semibold mb-3 border"
-          style={{ borderColor: NAVY, color: NAVY }}
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+      <div className="text-center mb-7">
+        <span
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] px-3 py-1 rounded-full"
+          style={{ backgroundColor: '#16A34A14', color: VERDE }}
         >
-          Link da reunião: {c.meetLink.replace('https://', '')}
-        </a>
-      )}
+          <IconeCheck className="w-3 h-3" cor={VERDE} />
+          Horário reservado
+        </span>
+        <h3
+          className="text-[28px] font-semibold mt-4 mb-2 leading-tight"
+          style={{ fontFamily: "'Cormorant Garamond', serif", color: NAVY }}
+        >
+          {primeiroNome ? `${primeiroNome}, falta só um passo` : 'Falta só um passo'}
+        </h3>
+        <p className="text-sm text-gray-500 leading-relaxed">
+          Sua reunião é confirmada na nossa ligação pelo WhatsApp.
+        </p>
+      </div>
+
+      <ol className="text-left mb-6">
+        {/* Etapa 1: feita */}
+        <li className="flex gap-4">
+          <div className="flex flex-col items-center">
+            <span className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: VERDE }}>
+              <IconeCheck cor="white" />
+            </span>
+            <span className="w-px flex-1 my-1" style={{ backgroundColor: '#D6D8E1' }} />
+          </div>
+          <div className="pb-5 pt-1">
+            <p className="text-sm font-semibold" style={{ color: NAVY }}>Horário reservado</p>
+            <p className="text-sm text-gray-500 mt-0.5">
+              {c.semana}, {c.dataCurta} · {c.hora} às {c.horaFim}
+            </p>
+          </div>
+        </li>
+
+        {/* Etapa 2: agora */}
+        <li className="flex gap-4">
+          <div className="flex flex-col items-center">
+            <span
+              className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: VERDE_ZAP, boxShadow: '0 0 0 5px #1EB85422' }}
+            >
+              <IconeTelefone className="w-4 h-4" cor="white" />
+            </span>
+            <span className="w-px flex-1 my-1" style={{ backgroundColor: '#D6D8E1' }} />
+          </div>
+          <div className="pb-5 flex-1">
+            <div className="rounded-2xl p-4 bg-white" style={{ border: '1px solid #1EB85455', boxShadow: '0 6px 20px -10px rgba(30,184,84,0.45)' }}>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-1" style={{ color: VERDE }}>Próximo passo</p>
+              <p className="text-base font-semibold leading-snug" style={{ color: NAVY }}>Atenda nossa ligação no WhatsApp</p>
+              <p className="text-sm text-gray-600 leading-relaxed mt-1.5">
+                Vamos ligar para confirmar a sua reunião. Sem essa ligação, ela não fica confirmada.
+              </p>
+              <div className="flex items-center gap-2 mt-3 px-3 py-2 rounded-xl" style={{ backgroundColor: '#F4FBF6' }}>
+                <IconeTelefone className="w-4 h-4 flex-shrink-0" cor={VERDE} />
+                <span className="text-sm font-semibold" style={{ color: NAVY }}>{whatsapp}</span>
+              </div>
+              <p className="text-xs text-gray-400 mt-2">Pode ser de um número que você não tem salvo.</p>
+            </div>
+          </div>
+        </li>
+
+        {/* Etapa 3: depois */}
+        <li className="flex gap-4">
+          <div className="flex flex-col items-center">
+            <span className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold" style={{ border: '1.5px solid #D6D8E1', color: '#9CA3AF' }}>
+              3
+            </span>
+          </div>
+          <div className="pt-1">
+            <p className="text-sm font-semibold text-gray-400">Consultoria de Passivos</p>
+            <p className="text-sm text-gray-400 mt-0.5">Reunião online com um especialista em passivos bancários</p>
+          </div>
+        </li>
+      </ol>
 
       <a
         href={linkGoogleAgenda(c)}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-semibold mb-3 transition-all hover:opacity-90"
+        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-semibold mb-4 transition-all hover:opacity-90"
         style={{ backgroundColor: NAVY, color: 'white' }}
       >
         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -406,18 +437,18 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
         </svg>
         Adicionar à minha agenda
       </a>
-      <p className="text-xs text-gray-400 leading-relaxed">
-        Fique atento ao seu WhatsApp: a ligação pode vir de um número que você não tem salvo. Separe extratos ou contratos das dívidas, se tiver em mãos. A reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.
+      {c.meetLink && (
+        <p className="text-xs text-center text-gray-500 mb-2">
+          Link da reunião:{' '}
+          <a href={c.meetLink} target="_blank" rel="noopener noreferrer" className="font-semibold underline" style={{ color: NAVY }}>
+            {c.meetLink.replace('https://', '')}
+          </a>
+        </p>
+      )}
+      <p className="text-xs text-center text-gray-400 leading-relaxed">
+        Separe extratos ou contratos das dívidas, se tiver em mãos. A reunião poderá ser gravada e transcrita para registro e qualidade do atendimento.
       </p>
     </motion.div>
   )
 }
 
-function Linha({ rotulo, valor, ultima }: { rotulo: string; valor: string; ultima?: boolean }) {
-  return (
-    <div className={`flex justify-between gap-3 py-2 text-sm ${ultima ? '' : 'border-b'}`} style={{ borderColor: '#e9e9ef' }}>
-      <span className="text-gray-500">{rotulo}</span>
-      <span className="font-semibold text-right" style={{ color: NAVY }}>{valor}</span>
-    </div>
-  )
-}
