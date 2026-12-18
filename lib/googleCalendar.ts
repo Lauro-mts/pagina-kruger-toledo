@@ -13,12 +13,35 @@ export function googleConfigurado(): boolean {
   )
 }
 
-/** Agendas que recebem reuniões. Várias separadas por vírgula = rodízio entre closers. */
+/**
+ * Agendas que definem os horários livres na página (ex.: "Confirmados Peterson").
+ * Várias separadas por vírgula = rodízio entre closers.
+ */
+// Agenda "Confirmados Peterson" (reuniões já confirmadas pelo time).
+const AGENDA_CONFIRMADOS_PETERSON = 'c_58737f3163e72aaf2e1495bc71a65f41057435ae186168252278aa9b8f8a0f78@group.calendar.google.com'
+
 export function idsDasAgendas(): string[] {
-  return (process.env.GOOGLE_CALENDAR_IDS || 'primary')
+  return (process.env.GOOGLE_CALENDAR_IDS || AGENDA_CONFIRMADOS_PETERSON)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
+}
+
+/**
+ * Agenda onde a reunião marcada pela página é criada (ex.: "primary" = Comercial KT).
+ * Se estiver definida, a página lê os horários livres de GOOGLE_CALENDAR_IDS, mas cria as reuniões aqui:
+ * várias pessoas podem marcar o mesmo horário (overbooking) até o time confirmar e passar a reunião
+ * para a agenda do closer. Sem ela, a reunião é criada na própria agenda livre (comportamento antigo).
+ */
+export function agendaDestino(): string | null {
+  // Padrão: "primary" = agenda Comercial KT (a conta que autorizou o acesso). "nenhuma" desliga o overbooking.
+  const v = (process.env.GOOGLE_CALENDAR_DESTINO ?? 'primary').trim()
+  return v && v !== 'nenhuma' ? v : null
+}
+
+/** Quantas reuniões da página podem cair no mesmo horário da agenda de destino (0 = sem limite). */
+export function limitePorHorario(): number {
+  return Math.max(0, Number(process.env.AGENDA_MAX_POR_HORARIO ?? 3))
 }
 
 let tokenCache: { token: string; expiraEm: number } | null = null
@@ -111,6 +134,21 @@ export async function eventoDoLead(
     `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
   )
   return json.items?.[0] || null
+}
+
+/** Início das reuniões criadas pela página na agenda, no intervalo (para o limite de overbooking). */
+export async function inicioDasReunioesDaLP(calendarId: string, inicio: Date, fim: Date): Promise<Date[]> {
+  const params = new URLSearchParams({
+    privateExtendedProperty: 'origem=lp-bancario',
+    timeMin: inicio.toISOString(),
+    timeMax: fim.toISOString(),
+    singleEvents: 'true',
+    maxResults: '250',
+  })
+  const json = await google<{ items?: EventoGoogle[] }>(
+    `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
+  )
+  return (json.items || []).filter((e) => e.start?.dateTime).map((e) => new Date(e.start!.dateTime!))
 }
 
 export async function criarEvento(

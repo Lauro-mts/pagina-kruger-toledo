@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { AGENDA, FUSO, diasOferecidos, hojeSP, horaFim, horarioValido, inicioFim, limitesDoDia, previsaoLigacao, rotuloDia } from '@/lib/agenda'
 import { disponibilidade } from '@/lib/disponibilidade'
-import { configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
+import { agendaDestino, configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
 import { getQualificacao } from '@/lib/qualificacao'
 import { avisarDatacrazyAgendamento } from '@/lib/datacrazy'
 
@@ -106,7 +106,9 @@ export async function POST(req: NextRequest) {
       inicio: limitesDoDia(oferecidos[0]).inicio,
       fim: limitesDoDia(oferecidos[oferecidos.length - 1]).fim,
     }
-    for (const id of idsDasAgendas()) {
+    const destino = agendaDestino()
+    const agendasDoLead = Array.from(new Set([...(destino ? [destino] : []), ...idsDasAgendas()]))
+    for (const id of agendasDoLead) {
       const existente = await eventoDoLead(id, leadId, periodo.inicio, periodo.fim)
       if (existente) {
         return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: existente.hangoutLink || null, repetido: true })
@@ -117,8 +119,10 @@ export async function POST(req: NextRequest) {
     if (!livres.length) {
       return NextResponse.json({ error: 'horario_ocupado' }, { status: 409 })
     }
-    // Várias agendas: escolhe a com menos compromissos no dia.
-    const agenda = [...livres].sort((a, b) => (disp.cargaPorAgenda[a] ?? 0) - (disp.cargaPorAgenda[b] ?? 0))[0]
+    // Com agenda de destino (ex.: Comercial KT), a reunião é criada lá e aguarda a confirmação do time.
+    // Sem ela, várias agendas livres: escolhe a com menos compromissos no dia.
+    const agenda =
+      destino || [...livres].sort((a, b) => (disp.cargaPorAgenda[a] ?? 0) - (disp.cargaPorAgenda[b] ?? 0))[0]
 
     const comMeet = process.env.GOOGLE_MEET !== 'false'
     const convidado = emailValido(email) ? email.trim() : null
