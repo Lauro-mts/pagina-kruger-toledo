@@ -349,6 +349,54 @@ function IconeCheck({ className = 'w-4 h-4', cor = 'currentColor' }: { className
   )
 }
 
+// Contagem de 5 minutos até a ligação do time (só no horário comercial).
+// Ao chegar a zero, não mostra "00:00": avisa que a ligação está a caminho.
+const TIMER_SEG = 5 * 60
+
+function TimerLigacao() {
+  const [restante, setRestante] = useState(TIMER_SEG)
+  useEffect(() => {
+    const inicio = Date.now()
+    const id = setInterval(() => {
+      const r = Math.max(0, TIMER_SEG - Math.floor((Date.now() - inicio) / 1000))
+      setRestante(r)
+      if (r === 0) clearInterval(id)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+  const mm = String(Math.floor(restante / 60)).padStart(2, '0')
+  const ss = String(restante % 60).padStart(2, '0')
+  const pct = ((TIMER_SEG - restante) / TIMER_SEG) * 100
+
+  if (restante === 0) {
+    return (
+      <div className="mt-3 px-3 py-3 rounded-xl flex items-center gap-3" style={{ backgroundColor: '#1EB854', color: 'white' }}>
+        <motion.span animate={{ rotate: [0, -12, 12, -12, 0] }} transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 0.8 }}>
+          <IconeTelefone className="w-5 h-5" cor="white" />
+        </motion.span>
+        <div>
+          <p className="text-sm font-semibold leading-tight">Estamos te ligando agora</p>
+          <p className="text-xs opacity-90 leading-snug mt-0.5">Se perdeu a ligação, fique tranquilo: vamos tentar de novo.</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3 px-3 pt-3 pb-3 rounded-xl" style={{ backgroundColor: NAVY }}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-white/70">Nossa ligação em</span>
+        <span className="text-2xl font-semibold tabular-nums text-white tracking-wide">
+          {mm}:{ss}
+        </span>
+      </div>
+      <div className="h-1.5 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
+        <div className="h-full rounded-full transition-all duration-1000 ease-linear" style={{ width: `${pct}%`, backgroundColor: VERDE_ZAP }} />
+      </div>
+    </div>
+  )
+}
+
 // Tela depois do agendamento: o horário fica reservado e a confirmação acontece
 // na ligação do time pelo WhatsApp. Passo a passo em 3 etapas, com a ligação em destaque.
 function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; whatsapp: string }) {
@@ -406,20 +454,6 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
             <div className="rounded-2xl p-4 bg-white" style={{ border: '1px solid #1EB85455', boxShadow: '0 6px 20px -10px rgba(30,184,84,0.45)' }}>
               <div className="flex items-center justify-between gap-2 mb-1">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap" style={{ color: VERDE }}>Próximo passo</p>
-                {c.ligacao?.agora && (
-                  <span
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0"
-                    style={{ backgroundColor: '#16A34A14', color: VERDE }}
-                  >
-                    <motion.span
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: VERDE }}
-                      animate={{ opacity: [1, 0.25, 1] }}
-                      transition={{ duration: 1.2, repeat: Infinity }}
-                    />
-                    Em até 5 min
-                  </span>
-                )}
               </div>
               <p className="text-base font-semibold leading-snug" style={{ color: NAVY }}>Atenda nossa ligação no WhatsApp</p>
               <p className="text-sm text-gray-600 leading-relaxed mt-1.5">
@@ -432,6 +466,7 @@ function TelaConfirmada({ c, nome, whatsapp }: { c: Confirmacao; nome: string; w
                 )}{' '}
                 Sem essa ligação, ela não fica confirmada.
               </p>
+              {c.ligacao?.agora && <TimerLigacao />}
               <div className="flex items-center gap-2 mt-3 px-3 py-2 rounded-xl" style={{ backgroundColor: '#F4FBF6' }}>
                 <IconeTelefone className="w-4 h-4 flex-shrink-0" cor={VERDE} />
                 <span className="text-sm font-semibold" style={{ color: NAVY }}>{whatsapp}</span>

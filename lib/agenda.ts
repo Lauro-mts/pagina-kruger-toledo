@@ -99,8 +99,8 @@ export function horaFim(hora: string): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** Horário em que o time liga para confirmar as reuniões. Ex.: AGENDA_EXPEDIENTE="09:45-18:00" */
-const [EXP_INICIO, EXP_FIM] = (process.env.AGENDA_EXPEDIENTE || '09:45-18:00').split('-').map((s) => s.trim())
+/** Horário em que o time liga para confirmar as reuniões. Ex.: AGENDA_EXPEDIENTE="08:30-18:00" */
+const [EXP_INICIO, EXP_FIM] = (process.env.AGENDA_EXPEDIENTE || '08:30-18:00').split('-').map((s) => s.trim())
 
 function rotuloHora(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
@@ -109,7 +109,7 @@ function rotuloHora(hhmm: string): string {
 
 /**
  * Quando o time vai ligar para confirmar a reunião.
- * Dentro do expediente (dia útil, das 9h45 às 18h): nos próximos 5 minutos.
+ * Dentro do expediente (dia útil, das 8h30 às 18h): nos próximos 5 minutos.
  * Fora dele: no começo do próximo expediente, ou antes da reunião se ela for mais cedo que isso.
  */
 export function previsaoLigacao(data: string, hora: string, agora = new Date()): { agora: boolean; quando: string } {
