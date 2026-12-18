@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { AGENDA, FUSO, diasOferecidos, hojeSP, horaFim, horarioValido, inicioFim, limitesDoDia, previsaoLigacao, rotuloDia } from '@/lib/agenda'
 import { disponibilidade } from '@/lib/disponibilidade'
-import { agendaDestino, configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
+import { abrirSalaMeet, agendaDestino, configurarMeetAutomatico, criarEvento, eventoDoLead, idsDasAgendas } from '@/lib/googleCalendar'
 import { getQualificacao } from '@/lib/qualificacao'
 import { avisarDatacrazyAgendamento } from '@/lib/datacrazy'
 
@@ -181,6 +181,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Sala aberta: qualquer pessoa com o link entra sem precisar ser aceita (GOOGLE_MEET_ACESSO=restrito desliga).
+    // Pedido separado: se o Google recusar, a gravação e a transcrição continuam valendo.
+    let acesso: 'aberto' | 'padrao' | 'falhou' = 'padrao'
+    if (evento.hangoutLink && process.env.GOOGLE_MEET_ACESSO !== 'restrito') {
+      try {
+        await abrirSalaMeet(evento.hangoutLink)
+        acesso = 'aberto'
+      } catch (err) {
+        acesso = 'falhou'
+        console.error(`[agenda] não consegui abrir a sala do Meet (evento=${evento.id}):`, err)
+      }
+    }
+
     // Avisa o Datacrazy (fluxo de reunião agendada): marca o lead e manda a mensagem de confirmação.
     // Se falhar, a reunião continua marcada normalmente.
     const crm = await avisarDatacrazyAgendamento({
@@ -196,7 +209,7 @@ export async function POST(req: NextRequest) {
       meetLink: evento.hangoutLink || null,
     })
 
-    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null, gravacao, transcricao, crm })
+    return NextResponse.json({ ok: true, modo: 'google', ...resumo, meetLink: evento.hangoutLink || null, gravacao, transcricao, acesso, crm })
   } catch (err) {
     console.error('[agenda] erro ao agendar:', err)
     return NextResponse.json({ error: 'falha_agendamento' }, { status: 502 })

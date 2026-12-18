@@ -172,6 +172,21 @@ export async function criarEvento(
  * Precisa da permissão https://www.googleapis.com/auth/meetings.space.settings no refresh token
  * e da "Google Meet REST API" ativada no projeto do Google Cloud.
  */
+/**
+ * Deixa a sala do Meet aberta: qualquer pessoa com o link entra direto, sem pedir para participar.
+ * Assim o lead não fica esperando alguém aceitar, mesmo depois de a reunião mudar de agenda.
+ */
+export async function abrirSalaMeet(meetLink: string): Promise<void> {
+  const codigo = new URL(meetLink).pathname.replace(/^\//, '').split('/')[0]
+  if (!/^[a-z]+-[a-z]+-[a-z]+$/i.test(codigo)) throw new Error(`link do Meet inesperado: ${meetLink}`)
+  const sala = await google<{ name: string }>(`/spaces/${codigo}`, {}, MEET_API_BASE)
+  await google(
+    `/${sala.name}?updateMask=config.accessType`,
+    { method: 'PATCH', body: JSON.stringify({ config: { accessType: 'OPEN' } }) },
+    MEET_API_BASE,
+  )
+}
+
 export async function configurarMeetAutomatico(
   meetLink: string,
   opcoes: { gravar: boolean; transcrever: boolean },
